@@ -45,3 +45,8 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:none;
 .email-check-notice{display:flex;align-items:flex-start;gap:18px;max-width:640px;padding:26px;margin:24px 0;border:1px solid #b9d6c0;border-radius:16px;background:#edf7ee}.email-check-icon{display:grid;place-items:center;flex:0 0 44px;height:44px;background:#d9ecdd;border-radius:12px;color:var(--green);font-size:25px}.email-check-notice h2{margin:0 0 12px;font-size:23px}.email-check-notice p{margin:10px 0;line-height:1.9}.email-check-address{display:block;overflow-wrap:anywhere;margin:14px 0;font-size:15px}.email-check-notice ol{list-style:decimal;padding-left:24px;margin:18px 0}.email-check-notice li{padding-left:4px;margin:12px 0;line-height:1.9}
 .auth-form-guide{padding:16px 18px;margin:22px 0 0;border-radius:10px;background:#f2f7ef;color:#466150;font-size:14px;line-height:1.9}
 @media(max-width:580px){.search-panel,.dashboard-panel{padding:24px}.email-check-notice{padding:22px;gap:12px;flex-direction:column}.email-check-notice h2{font-size:21px}.donor-card{padding:24px}.dialog-actions{flex-wrap:wrap}}
+
+.township-help{font-size:12px;line-height:1.45;margin:6px 0 0}
+.location-filter{align-items:start}.location-filter>div{min-width:0}.location-filter select{height:56px;min-height:56px;line-height:1.6;padding:12px 14px}.location-filter>button{height:56px;min-height:56px;align-self:end}
+.search-panel>h2{margin-bottom:24px}
+
