@@ -12,5 +12,6 @@ export default function AccessibleDialog({open,onClose,children,className='',lab
  },[open]);
  const close=()=>{if(innerRef.current?.open)innerRef.current.close();else onClose?.();};
  const restoreFocus=()=>{if(wasOpen.current){wasOpen.current=false;requestAnimationFrame(()=>{if(openerRef.current?.isConnected)openerRef.current.focus();});}onClose?.();};
+ if(!open)return null;
  return <dialog ref={setRef} className={className} role={role} aria-modal="true" aria-labelledby={labelledBy} aria-describedby={describedBy} onCancel={event=>{event.preventDefault();close();}} onClose={restoreFocus}>{children}</dialog>;
 }
