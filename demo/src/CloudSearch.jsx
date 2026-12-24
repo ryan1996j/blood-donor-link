@@ -5,10 +5,10 @@ import {groups} from './data.js';
 import {regions,townships,locationName,regionName} from './locations.js';
 import {searchPage,openDonor} from './donorSearch.js';
 
-export default function CloudSearch({lang,t,client=supabase}){
+export default function CloudSearch({lang,t,client=supabase,openDonorId=null}){
  const txt=(en,my)=>lang==='my'?my:en;
  const [region,setRegion]=useState(''),[town,setTown]=useState(''),[blood,setBlood]=useState(''),[items,setItems]=useState([]),[more,setMore]=useState(false),[cursor,setCursor]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[selected,setSelected]=useState(null),[profile,setProfile]=useState(null),[profileLoading,setProfileLoading]=useState(false),[profileError,setProfileError]=useState(''),[retry,setRetry]=useState(0);
- const generation=useRef(0),opening=useRef(0),pending=useRef(false);
+ const generation=useRef(0),opening=useRef(0),pending=useRef(false),requestedDonor=useRef(null);
  useEffect(()=>{
   const ticket=++generation.current;let active=true;pending.current=false;setItems([]);setCursor(null);setMore(false);setLoading(true);setError('');
   searchPage(client,{region,town,blood}).then(page=>{if(active&&ticket===generation.current){setItems(page.items);setMore(page.more);setCursor(page.cursor);}}).catch(()=>{if(active)setError('search');}).finally(()=>{if(active)setLoading(false);});
@@ -22,6 +22,7 @@ export default function CloudSearch({lang,t,client=supabase}){
   const ticket=++opening.current;setSelected(id);if(!silent){setProfile(null);setProfileError('');setProfileLoading(true);}
   try{const row=await openDonor(client,id);if(ticket===opening.current){setProfile(row);setProfileError('');}}catch{if(ticket===opening.current&&!silent)setProfileError('profile');}finally{if(ticket===opening.current&&!silent)setProfileLoading(false);}
  };
+ useEffect(()=>{if(openDonorId&&requestedDonor.current!==openDonorId){requestedDonor.current=openDonorId;showProfile(openDonorId);}},[openDonorId]);
  // Recheck availability quietly while an already opened profile is visible.
  useEffect(()=>{if(!selected)return;const refresh=()=>showProfile(selected,{silent:true});window.addEventListener('focus',refresh);const clock=setInterval(refresh,30000);return()=>{window.removeEventListener('focus',refresh);clearInterval(clock);};},[selected]);
  if(selected)return <section className="dashboard-heading"><button className="text-button !ml-0" onClick={()=>{opening.current++;setSelected(null);setProfile(null);setRetry(x=>x+1);}}>← {t.find}</button>{profileLoading?<p role="status">{txt('Loading profile…','Profile ဖွင့်နေသည်…')}</p>:profileError?<div role="alert" className="auth-error"><p>{txt('Could not load this profile. Please try again.','Profile ဖွင့်မရပါ။ ပြန်စမ်းပါ။')}</p><button className="secondary" onClick={()=>showProfile(selected)}>{txt('Retry','ပြန်စမ်းမယ်')}</button></div>:profile?<article className="dashboard-panel max-w-xl"><h1 className="!text-3xl">{profile.nickname}</h1><p>{locationName(profile.township_code,lang)} · {regionName(profile.region_code,lang)}</p><div className="opened-contact"><span>{txt('Phone number','ဖုန်းနံပါတ်')}</span><strong>{profile.phone}</strong></div><button className="call-disabled" disabled>{t.call}</button>{moderationEnabled&&<ReportButton className="report-button" lang={lang} donorId={selected} donorName={profile.nickname}/>}</article>:<p role="status">{t.profileUnavailable}</p>}</section>;
