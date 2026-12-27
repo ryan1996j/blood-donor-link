@@ -36,7 +36,19 @@ function LocationFields({t,lang,prefix,initialTown='',onChange,fieldErrors={},on
  const [region,setRegion]=useState(initial?.region||''),[town,setTown]=useState(initial?.id||'');
  const list=townships.filter(x=>x.region===region);
  const options=list;
- return <><label htmlFor={`${prefix}-region`}>{t.regionLabel}</label><select id={`${prefix}-region`} name="region" required value={region} aria-invalid={Boolean(fieldErrors.region)} aria-describedby={fieldErrors.region?`${prefix}-region-error`:undefined} onChange={e=>{setRegion(e.target.value);setTown('');onChange?.('',e.target.value);onFieldChange?.('region');onFieldChange?.('town');}}><option value="">{t.chooseRegion}</option>{regions.map(r=><option key={r.id} value={r.id}>{lang==='my'?r.my:r.en}</option>)}</select>{fieldErrors.region&&<p className="auth-field-error" id={`${prefix}-region-error`} role="alert">{fieldErrors.region}</p>}<label htmlFor={`${prefix}-town`}>{t.townLabel}</label>{!region&&<p id={`${prefix}-town-help`} className="muted">{t.regionFirst}</p>}<select id={`${prefix}-town`} name="town" required aria-invalid={Boolean(fieldErrors.town)} aria-describedby={[!region?`${prefix}-town-help`:null,fieldErrors.town?`${prefix}-town-error`:null].filter(Boolean).join(' ')||undefined} disabled={!region} value={town} onChange={e=>{setTown(e.target.value);onChange?.(e.target.value,region);onFieldChange?.('town');}}><option value="">{t.chooseTown}</option>{options.map(x=><option key={x.id} value={x.id}>{lang==='my'?x.my:x.en}</option>)}</select>{fieldErrors.town&&<p className="auth-field-error" id={`${prefix}-town-error`} role="alert">{fieldErrors.town}</p>}</>;
+ return <div className="location-fields">
+  <div className="location-field">
+   <label htmlFor={`${prefix}-region`}>{t.regionLabel}</label>
+   <select id={`${prefix}-region`} name="region" required value={region} aria-invalid={Boolean(fieldErrors.region)} aria-describedby={fieldErrors.region?`${prefix}-region-error`:undefined} onChange={e=>{setRegion(e.target.value);setTown('');onChange?.('',e.target.value);onFieldChange?.('region');onFieldChange?.('town');}}><option value="">{t.chooseRegion}</option>{regions.map(r=><option key={r.id} value={r.id}>{lang==='my'?r.my:r.en}</option>)}</select>
+   <p className="auth-field-error" id={`${prefix}-region-error`} role={fieldErrors.region?'alert':undefined} hidden={!fieldErrors.region}>{fieldErrors.region}</p>
+  </div>
+  <div className="location-field">
+   <label htmlFor={`${prefix}-town`}>{t.townLabel}</label>
+   {!region&&<p id={`${prefix}-town-help`} className="muted">{t.regionFirst}</p>}
+   <select id={`${prefix}-town`} name="town" required aria-invalid={Boolean(fieldErrors.town)} aria-describedby={[!region?`${prefix}-town-help`:null,fieldErrors.town?`${prefix}-town-error`:null].filter(Boolean).join(' ')||undefined} disabled={!region} value={town} onChange={e=>{setTown(e.target.value);onChange?.(e.target.value,region);onFieldChange?.('town');}}><option value="">{t.chooseTown}</option>{options.map(x=><option key={x.id} value={x.id}>{lang==='my'?x.my:x.en}</option>)}</select>
+   <p className="auth-field-error" id={`${prefix}-town-error`} role={fieldErrors.town?'alert':undefined} hidden={!fieldErrors.town}>{fieldErrors.town}</p>
+  </div>
+ </div>;
 }
 function App(){
  const isAdmin=useModeration(moderationEnabled);
