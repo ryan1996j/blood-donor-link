@@ -9,14 +9,15 @@ test('moderation enforces roles, privacy, suspension, appeals and atomic decisio
  const state=async()=>(await db.query('select public.bloodlink_moderation_state() as s')).rows[0].s;
  try{
  await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email_confirmed_at timestamptz);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;`);
- for(const file of ['001_donor_foundation.sql','002_locations.sql','004_public_search.sql','005_atomic_profile_save.sql','006_moderation_draft.sql','007_report_cooldown.sql'])await db.exec(await readFile(new URL('../supabase/'+file,import.meta.url),'utf8'));
+ for(const file of ['001_donor_foundation.sql','002_locations.sql','004_public_search.sql','005_atomic_profile_save.sql','006_moderation_draft.sql','007_report_cooldown.sql','20261224151607_add_admin_report_context.sql','20261227000000_report_abuse_hardening.sql'])await db.exec(await readFile(new URL('../supabase/'+file,import.meta.url),'utf8'));
  await db.query('insert into auth.users values($1,now()),($2,now()),($3,now())',[a,b,admin]);await db.query('insert into public.bloodlink_admins values($1)',[admin]);
  const town=resolveTown('Insein');await login(a);
  await db.query("select public.bloodlink_save_profile('Test',$1,$2,'O+',true,null,'v4-search-test','DEMO-1234')",[town.id,town.region]);
+ await assert.rejects(db.query("select public.bloodlink_submit_report($1,'other','I am reporting myself')",[a]),/SELF_REPORT/);
  await login(b);await assert.rejects(db.query('insert into public.bloodlink_admins values($1)',[b]),/permission denied/);
  await db.query("select public.bloodlink_submit_report($1,'incorrect','Please review location')",[a]);assert.deepEqual((await state()).reports,[]);
  await assert.rejects(db.query('select * from public.bloodlink_reports'),/permission denied/);
- await login(admin);let s=await state();assert.equal(s.admin,true);const report=s.reports[0].id;assert.equal('reporter_id' in s.reports[0],false);
+ await login(admin);let s=await state();assert.equal(s.admin,true);const report=s.reports[0].id;assert.equal('reporter_id' in s.reports[0],false);for(const k of ['donor_nickname','donor_township_code','donor_region_code','donor_blood_group','reporter_nickname','reporter_township_code','reporter_region_code','reporter_blood_group'])assert.equal(k in s.reports[0],true);
  await assert.rejects(db.query("select public.bloodlink_decide($1,'report','accept',' ')",[report]));
  assert.equal((await state()).reports[0].status,'open');
  await login(b);await assert.rejects(db.query("select public.bloodlink_decide($1,'report','accept','Hide profile')",[report]),/Admin access/);
@@ -39,6 +40,21 @@ test('moderation enforces roles, privacy, suspension, appeals and atomic decisio
  await db.exec('reset role');await db.query("update public.bloodlink_reports set created_at=now()-interval '30 days 1 second' where donor_id=$1 and reporter_id=$2",[c,b]);await login(b);
  await db.query("select public.bloodlink_submit_report($1,'other','Follow-up after cooldown')",[c]);
  await login(a);await db.query("select public.bloodlink_submit_report($1,'other','Independent account report')",[c]);
+ const extraDonors=['00000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000008','00000000-0000-0000-0000-000000000009'];
+ for(let i=0;i<extraDonors.length;i++){
+  await db.exec('reset role');await db.query('insert into auth.users values($1,now())',[extraDonors[i]]);await login(extraDonors[i]);
+  await db.query("select public.bloodlink_save_profile($1,$2,$3,'A+',true,null,'v4-search-test',$4)",["Rate test donor "+i,town.id,town.region,`DEMO-${String(2000+i)}`]);
+ }
+ await login(b);
+ for(const donor of extraDonors.slice(0,3))await db.query("select public.bloodlink_submit_report($1,'other','Rate limit test report')",[donor]);
+ await assert.rejects(db.query("select public.bloodlink_submit_report($1,'other','This is the sixth report')",[extraDonors[3]]),/REPORT_RATE_LIMIT/);
+ await db.exec('reset role');
+ await assert.rejects(db.query("update public.bloodlink_reports set status='invalid' where reporter_id=$1",[b]),/check constraint/);
+ await assert.rejects(db.query("update public.bloodlink_reviews set status='invalid' where donor_id=$1",[a]),/check constraint/);
+ await db.exec("set role authenticated;select set_config('request.jwt.claim.sub','',false)");
+ await assert.rejects(db.query('select public.bloodlink_moderation_state()'),/Verified login required/);
+ await assert.rejects(db.query("select public.bloodlink_submit_report($1,'other','Missing auth test')",[c]),/Verified login required/);
+ await assert.rejects(db.query("select public.bloodlink_request_review('Missing auth test')"),/Verified login required/);
  await db.exec('reset role;set role anon');await assert.rejects(db.query('select public.bloodlink_moderation_state()'),/permission denied/);
  }finally{await db.close();}
 });
