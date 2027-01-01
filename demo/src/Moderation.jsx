@@ -6,8 +6,8 @@ import {locationName,regionName} from './locations.js';
 export function useModeration(enabled){
  const [admin,setAdmin]=useState(false);
  useEffect(()=>{if(!enabled)return;let active=true,ticket=0;
- const check=async()=>{const current=++ticket;setAdmin(false);const {data,error}=await supabase.rpc('bloodlink_is_admin');if(active&&current===ticket&&!error)setAdmin(data===true);};
- const {data:{subscription}}=supabase.auth.onAuthStateChange(()=>{ticket++;setAdmin(false);setTimeout(()=>{if(active)check();},0);});check();
+ const check=async session=>{const current=++ticket;setAdmin(false);if(!session)return;const {data,error}=await supabase.rpc('bloodlink_is_admin');if(active&&current===ticket&&!error)setAdmin(data===true);};
+ const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{ticket++;setAdmin(false);setTimeout(()=>{if(active)check(session);},0);});
  return()=>{active=false;subscription.unsubscribe();};},[enabled]);return admin;
 }
 export function ReportButton({lang,donorId,donorName,className='text-button report-link'}){
