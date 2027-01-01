@@ -5,7 +5,7 @@ export async function searchPage(client,filters={},after=null){
  return {items,more:rows.length>10,cursor:items.at(-1)?.id||null};
 }
 export async function openDonor(client,id){
- const {data,error}=await client.rpc('bloodlink_open_donor',{p_id:id});
+ const {data,error}=await client.rpc('bloodlink_open_donor',{p_public_id:id});
  if(error)throw error;
  return data?.[0]||null;
 }
